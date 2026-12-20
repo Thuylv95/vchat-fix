@@ -1,0 +1,35 @@
+name: Build VChatAppGroupFix dylib
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'VChatAppGroupFix.m'
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile arm64 iOS dylib
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          clang -arch arm64 \
+            -isysroot "$SDK" \
+            -miphoneos-version-min=14.0 \
+            -dynamiclib \
+            -fobjc-arc \
+            -framework Foundation \
+            -install_name "@rpath/VChatAppGroupFix.dylib" \
+            -o VChatAppGroupFix.dylib \
+            VChatAppGroupFix.m
+          codesign -f -s - VChatAppGroupFix.dylib
+          file VChatAppGroupFix.dylib
+
+      - name: Upload dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: VChatAppGroupFix
+          path: VChatAppGroupFix.dylib
+          retention-days: 5
